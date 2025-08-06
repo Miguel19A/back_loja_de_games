@@ -1,0 +1,69 @@
+import {  Injectable, NotFoundException } from "@nestjs/common";
+import { ILike, Repository } from "typeorm";
+import { Categoria } from "./entities/categoria.entity";
+import { InjectRepository } from "@nestjs/typeorm";
+import { DeleteResult } from "typeorm/browser";
+
+
+
+@Injectable()
+export class CategoriaService {
+    constructor(
+        @InjectRepository(Categoria)
+        private categoriaRepository: Repository<Categoria>,
+    ) {}
+
+    async findAll(): Promise<Categoria[]> {
+        return await this.categoriaRepository.find({
+             relations: {
+            produtos: true
+        },
+
+        });
+       
+    }
+
+    async findById(id: number): Promise<Categoria> {
+        const categoria = await this.categoriaRepository.findOne({
+            where: {id},
+            relations: {
+                produtos: true
+            },
+        });
+        
+        if (!categoria) 
+            throw new NotFoundException('Categoria não encontrada');
+             return categoria;
+        
+        }
+
+    async findByTipo(tipo: string): Promise<Categoria[]>{
+        return await this.categoriaRepository.find({
+            where: { 
+                tipo: ILike(`%${tipo}%`),
+            },
+            relations: {
+                produtos: true
+            },
+        });
+    }
+
+    async create(categoria: Categoria): Promise<Categoria> {
+        return await this.categoriaRepository.save(categoria);
+    }
+
+    async update(categoria: Categoria): Promise<Categoria> {
+        const existeCategoria = await this.findById(categoria.id);
+
+        if (!existeCategoria) 
+            throw new NotFoundException('Categoria não encontrada');
+
+        return await this.categoriaRepository.save(categoria);
+    }
+
+    async delete(id: number): Promise<DeleteResult> {
+        await this.findById(id);
+        return await this.categoriaRepository.delete(id);
+    }
+
+}
